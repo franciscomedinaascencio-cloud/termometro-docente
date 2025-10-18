@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Termómetro Docente | Mide tu energía, transforma tu pedagogía</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Estilos personalizados para mejorar la UI */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif; /* Fuente más moderna */
+        }
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 720px;
+            margin: auto;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .gemini-button {
+            background: linear-gradient(45deg, #4285F4, #9b72cb, #d96570, #f2a60c);
+            background-size: 200% 200%;
+            animation: gradient-animation 8s ease infinite;
+        }
+        .gemini-button-secondary {
+            background-color: #ffffff;
+            border: 1px solid #D1D5DB;
+            color: #4B5563;
+        }
+         .gemini-button-secondary:hover {
+            background-color: #F9FAFB;
+         }
+
+        @keyframes gradient-animation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        /* Estilo para el efecto de "typing" de Gemini */
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #4A90E2;
+            animation: typing-animation 1.4s infinite both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing-animation {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 max-w-6xl">
+
+        <header class="text-center my-6">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-900">Termómetro Docente</h1>
+            <p class="text-gray-600 mt-2 text-lg">Mide tu energía, transforma tu pedagogía</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <div class="lg:col-span-2">
+                <div class="video-container bg-gray-900">
+                    <video id="video" width="720" height="560" autoplay muted playsinline></video>
+                </div>
+                
+                <div id="loading" class="mt-4 p-4 bg-white rounded-lg shadow text-center">
+                    <div class="flex items-center justify-center">
+                        <svg class="animate-spin h-5 w-5 mr-3 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p id="loading-message" class="text-gray-700 font-semibold">Cargando modelos de IA...</p>
+                    </div>
+                    <p id="error-message" class="text-red-600 mt-2 font-semibold hidden"></p>
+                </div>
+            </div>
+
+            <div class="lg:col-span-1 space-y-6">
+                
+                <div id="results-container" class="p-6 bg-white rounded-xl shadow-lg hidden">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl font-bold text-gray-800">Clima Emocional</h2>
+                        <div id="faces-count" class="flex items-center text-sm font-semibold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">
+                            <i data-lucide="users" class="w-4 h-4 mr-1"></i>
+                            <span>-</span>
+                        </div>
+                    </div>
+                    <div id="emotion-summary" class="space-y-3">
+                        </div>
+                </div>
+
+                <div id="gemini-section" class="p-6 bg-white rounded-xl shadow-lg hidden">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 text-center">Mentor Pedagógico</h2>
+                    <div class="flex flex-col items-center">
+                        <div class="grid grid-cols-1 gap-3 w-full">
+                            <button id="gemini-suggestion-button" class="gemini-button text-white font-bold py-3 px-4 rounded-full shadow-lg transform hover:scale-105 transition-transform duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm">
+                                <i data-lucide="brain-circuit" class="w-5 h-5 mr-2"></i>
+                                <span>Ancla de Calma</span>
+                            </button>
+                            <button id="gemini-activity-button" class="gemini-button-secondary font-bold py-3 px-4 rounded-full shadow-sm transform hover:scale-105 transition-transform duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm">
+                                <i data-lucide="sparkles" class="w-5 h-5 mr-2"></i>
+                                <span>Recrea el Momento</span>
+                            </button>
+                            <button id="gemini-communication-button" class="gemini-button-secondary font-bold py-3 px-4 rounded-full shadow-sm transform hover:scale-105 transition-transform duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm">
+                                <i data-lucide="clipboard-plus" class="w-5 h-5 mr-2"></i>
+                                <span>Eco de Apoyo</span>
+                            </button>
+                            <button id="gemini-mission-button" class="gemini-button-secondary font-bold py-3 px-4 rounded-full shadow-sm transform hover:scale-105 transition-transform duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm">
+                                <i data-lucide="shield-check" class="w-5 h-5 mr-2"></i>
+                                <span>✨ Sugerir Misión</span>
+                            </button>
+                            <button id="gemini-log-button" class="gemini-button-secondary font-bold py-3 px-4 rounded-full shadow-sm transform hover:scale-105 transition-transform duration-300 ease-in-out disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-sm">
+                                <i data-lucide="file-text" class="w-5 h-5 mr-2"></i>
+                                <span>✨ Generar Bitácora</span>
+                            </button>
+                        </div>
+                        
+                        <div id="gemini-response" class="mt-4 w-full">
+                            <div id="gemini-loading" class="text-center p-4 hidden">
+                                <div class="typing-indicator"><span></span><span></span><span></span></div>
+                                <p class="text-gray-500 text-sm mt-2">Mentor está creando...</p>
+                            </div>
+                            <div id="gemini-result" class="p-4 bg-gray-50 rounded-lg w-full text-gray-700 prose prose-sm max-w-none">
+                                <p class="text-gray-500 italic">Aquí aparecerá el contenido generado por la IA.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN DE LA APLICACIÓN ---
+        const config = {
+            // apiKey: "AIzaSyB0bGIVjt0WiYjT7Bp6qEeYA3JMz9vBgZ8" 
+            modelUrl: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/',
+            detectionInterval: 250, 
+            emotionMap: {
+                neutral:    { label: 'Neutral',   color: 'bg-gray-400',  drawColor: '#9CA3AF', icon: 'minus' },
+                happy:      { label: 'Felicidad', color: 'bg-yellow-400', drawColor: '#FBBF24', icon: 'smile' },
+                sad:        { label: 'Tristeza',  color: 'bg-blue-500',  drawColor: '#3B82F6', icon: 'frown' },
+                angry:      { label: 'Enojo',     color: 'bg-red-500',   drawColor: '#EF4444', icon: 'angry' },
+                fearful:    { label: 'Ansiedad',  color: 'bg-purple-500', drawColor: '#8B5CF6', icon: 'cloud-rain' },
+                disgusted:  { label: 'Disgusto',  color: 'bg-green-700', drawColor: '#047857', icon: 'thumbs-down' },
+                surprised:  { label: 'Sorpresa',  color: 'bg-pink-400',  drawColor: '#F472B6', icon: 'party-popper' },
+            }
+        };
+
+        // --- ELEMENTOS DEL DOM ---
+        const dom = {
+            video: document.getElementById('video'),
+            loading: document.getElementById('loading'),
+            loadingMessage: document.getElementById('loading-message'),
+            errorMessage: document.getElementById('error-message'),
+            resultsContainer: document.getElementById('results-container'),
+            emotionSummary: document.getElementById('emotion-summary'),
+            facesCount: document.querySelector('#faces-count span'),
+            geminiSection: document.getElementById('gemini-section'),
+            geminiSuggestionButton: document.getElementById('gemini-suggestion-button'),
+            geminiActivityButton: document.getElementById('gemini-activity-button'),
+            geminiCommunicationButton: document.getElementById('gemini-communication-button'),
+            geminiMissionButton: document.getElementById('gemini-mission-button'),
+            geminiLogButton: document.getElementById('gemini-log-button'),
+            geminiLoading: document.getElementById('gemini-loading'),
+            geminiResult: document.getElementById('gemini-result'),
+        };
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        const state = {
+            emotionCounts: {},
+            totalFaces: 0,
+            dominantEmotion: null,
+            modelsLoaded: false,
+        };
+
+        // --- MÓDULO DE UI ---
+        const ui = {
+            initialize() {
+                lucide.createIcons();
+                dom.geminiSuggestionButton.addEventListener('click', () => gemini.getSuggestion());
+                dom.geminiActivityButton.addEventListener('click', () => gemini.getActivity());
+                dom.geminiCommunicationButton.addEventListener('click', () => gemini.getCommunication());
+                dom.geminiMissionButton.addEventListener('click', () => gemini.getMission());
+                dom.geminiLogButton.addEventListener('click', () => gemini.getLogEntry());
+            },
+            showError(message) {
+                dom.loadingMessage.classList.add('hidden');
+                dom.errorMessage.innerText = message;
+                dom.errorMessage.classList.remove('hidden');
+            },
+            showDashboard() {
+                dom.loading.classList.add('hidden');
+                dom.resultsContainer.classList.remove('hidden');
+                dom.geminiSection.classList.remove('hidden');
+            },
+            updateEmotionSummary() {
+                dom.emotionSummary.innerHTML = '';
+                dom.facesCount.textContent = state.totalFaces;
+
+                if (state.totalFaces === 0) {
+                    dom.emotionSummary.innerHTML = `<p class="text-gray-500 text-center col-span-full">Esperando detectar rostros...</p>`;
+                    return;
+                }
+
+                const sortedEmotions = Object.keys(config.emotionMap).sort((a, b) => {
+                    const countA = state.emotionCounts[a] || 0;
+                    const countB = state.emotionCounts[b] || 0;
+                    return countB - countA;
+                });
+
+                sortedEmotions.forEach(emotion => {
+                    const count = state.emotionCounts[emotion] || 0;
+                    const percentage = state.totalFaces > 0 ? ((count / state.totalFaces) * 100) : 0;
+                    const details = config.emotionMap[emotion];
+
+                    const el = document.createElement('div');
+                    el.innerHTML = `
+                        <div class="flex items-center justify-between mb-1">
+                            <div class="flex items-center">
+                                <i data-lucide="${details.icon}" class="w-4 h-4 mr-2 text-gray-500"></i>
+                                <span class="font-bold text-gray-700 text-sm">${details.label}</span>
+                            </div>
+                            <span class="text-xs font-semibold text-gray-600">${count}/${state.totalFaces}</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2">
+                            <div class="${details.color} h-2 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                    `;
+                    if (emotion === state.dominantEmotion) {
+                        el.classList.add('p-2', 'rounded-lg', 'bg-blue-50', 'ring-2', 'ring-blue-200');
+                    }
+                    dom.emotionSummary.appendChild(el);
+                });
+                lucide.createIcons();
+            }
+        };
+        
+        // --- MÓDULO DE FACE-API ---
+        const faceApi = {
+            async loadModels() {
+                try {
+                    await faceapi.nets.tinyFaceDetector.loadFromUri(config.modelUrl);
+                    await faceapi.nets.faceExpressionNet.loadFromUri(config.modelUrl);
+                    state.modelsLoaded = true;
+                } catch (error) {
+                    console.error("Error loading models:", error);
+                    ui.showError("No se pudieron cargar los modelos de IA.");
+                }
+            },
+            async startVideo() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ video: {} });
+                    dom.video.srcObject = stream;
+                } catch (err) {
+                    console.error("Error accessing camera:", err);
+                    ui.showError("Error al acceder a la cámara. Por favor, otorga los permisos.");
+                }
+            },
+            startDetection() {
+                const canvas = faceapi.createCanvasFromMedia(dom.video);
+                document.querySelector('.video-container').append(canvas);
+                const displaySize = { width: dom.video.width, height: dom.video.height };
+                faceapi.matchDimensions(canvas, displaySize);
+
+                setInterval(async () => {
+                    const detections = await faceapi.detectAllFaces(dom.video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+                    const resizedDetections = faceapi.resizeResults(detections, displaySize);
+                    
+                    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    resizedDetections.forEach(detection => {
+                        const box = detection.detection.box;
+                        const expressions = detection.expressions;
+                        const bestEmotion = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
+                        const emotionDetails = config.emotionMap[bestEmotion];
+
+                        const drawBox = new faceapi.draw.DrawBox(box, {
+                            label: emotionDetails.label,
+                            boxColor: emotionDetails.drawColor,
+                            drawLabelOptions: {
+                                backgroundColor: emotionDetails.drawColor,
+                                fontColor: 'white',
+                                fontSize: 16
+                            }
+                        });
+                        drawBox.draw(canvas);
+                    });
+
+                    this.updateEmotionState(detections);
+                    ui.updateEmotionSummary();
+
+                }, config.detectionInterval);
+            },
+            updateEmotionState(detections) {
+                state.totalFaces = detections.length;
+                state.emotionCounts = {};
+                let maxCount = 0;
+                state.dominantEmotion = null;
+
+                detections.forEach(d => {
+                    const bestEmotion = Object.keys(d.expressions).reduce((a, b) => d.expressions[a] > d.expressions[b] ? a : b);
+                    state.emotionCounts[bestEmotion] = (state.emotionCounts[bestEmotion] || 0) + 1;
+                });
+
+                for (const emotion in state.emotionCounts) {
+                    if (state.emotionCounts[emotion] > maxCount) {
+                        maxCount = state.emotionCounts[emotion];
+                        state.dominantEmotion = emotion;
+                    }
+                }
+            }
+        };
+
+        // --- MÓDULO DE GEMINI ---
+        const gemini = {
+            async callApi(prompt) {
+                if (state.totalFaces === 0) {
+                     dom.geminiResult.innerHTML = `<p class="text-gray-500 italic">Primero se deben detectar rostros para analizar el clima del aula.</p>`;
+                     return null;
+                }
+
+                const buttons = [
+                    dom.geminiSuggestionButton, dom.geminiActivityButton, 
+                    dom.geminiCommunicationButton, dom.geminiMissionButton, dom.geminiLogButton
+                ];
+                buttons.forEach(btn => btn.disabled = true);
+                dom.geminiLoading.classList.remove('hidden');
+                dom.geminiResult.innerHTML = '';
+                
+                try {
+                    // const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${config.apiKey}`;
+                    
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                    });
+                    
+                    if (!response.ok) {
+                        const errorBody = await response.text();
+                        console.error("API Error Body:", errorBody);
+                        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+
+                    if (result.candidates && result.candidates.length > 0 && result.candidates[0].content && result.candidates[0].content.parts.length > 0) {
+                        return result.candidates[0].content.parts[0].text;
+                    } else {
+                        console.warn("API Response OK but no content:", result);
+                        throw new Error("La respuesta de la API no contiene texto válido.");
+                    }
+
+                } catch (error) {
+                    console.error("Error calling Gemini API:", error);
+                    dom.geminiResult.innerHTML = `<p class="text-red-600 font-bold">No se pudo obtener la respuesta. Revisa tu conexión o la configuración del API Key.</p>`;
+                    return null;
+                } finally {
+                    buttons.forEach(btn => btn.disabled = false);
+                    dom.geminiLoading.classList.add('hidden');
+                }
+            },
+            
+            async getSuggestion() {
+                const prompt = this.createSuggestionPrompt();
+                const text = await this.callApi(prompt);
+                if (text) dom.geminiResult.innerHTML = this.formatResponse(text);
+            },
+
+            async getActivity() {
+                const prompt = this.createActivityPrompt();
+                const text = await this.callApi(prompt);
+                if (text) dom.geminiResult.innerHTML = this.formatResponse(text);
+            },
+            
+            async getCommunication() {
+                const prompt = this.createCommunicationPrompt();
+                const text = await this.callApi(prompt);
+                if (text) dom.geminiResult.innerHTML = this.formatResponse(text);
+            },
+
+            async getMission() {
+                const prompt = this.createMissionPrompt();
+                const text = await this.callApi(prompt);
+                if (text) dom.geminiResult.innerHTML = this.formatResponse(text);
+            },
+
+            async getLogEntry() {
+                const prompt = this.createLogPrompt();
+                const text = await this.callApi(prompt);
+                if (text) dom.geminiResult.innerHTML = this.formatResponse(text);
+            },
+
+            createBasePrompt() {
+                let prompt = `Actúas como "Mentor Pedagógico", una IA empática y proactiva para docentes de Jalisco (modelo RECREA). Tu propósito es el bienestar del docente y potenciar su pedagogía.\n`;
+                prompt += `CONTEXTO DEL AULA:\n`;
+                prompt += `- Total de docentes/personas detectadas: ${state.totalFaces}\n`;
+                prompt += `- Emoción dominante: ${state.dominantEmotion ? config.emotionMap[state.dominantEmotion].label : 'Ninguna'}\n`;
+                prompt += "Distribución:\n";
+                for (const emotion in state.emotionCounts) {
+                    const percentage = Math.round((state.emotionCounts[emotion] / state.totalFaces) * 100);
+                    if (percentage > 0) {
+                        prompt += `- ${config.emotionMap[emotion].label}: ${percentage}%\n`;
+                    }
+                }
+                return prompt;
+            },
+            
+            createMissionPrompt() {
+                const base = this.createBasePrompt();
+                const missionContext = `
+                    CONTEXTO PEDAGÓGICO: "Guardianes Sensorium" son 20 poderes socioemocionales. Tu tarea es seleccionar UNO para sugerir una "misión" (actividad) que aborde el clima emocional actual.
+                    Poderes disponibles y su enfoque:
+                    - Autoconciencia/Autogestión: Ancla de Calma (estrés), Escudo de Paciencia (frustración), Foco de Mente Plena (atención), Motor de Perseverancia (obstáculos), Impulso Valiente (miedos).
+                    - Habilidades de Relación: Ecos de Apoyo (aliento), Engrane Colaborativo (trabajo en equipo), Micrófono Respetuoso (escucha), Nudo de Acuerdo (conflictos), Pase de Confianza (honestidad).
+                    - Conciencia Social/Empatía: Detector de Fortalezas (ver lo positivo), Lupa Inclusiva (integración), Puente de Empatía (entender a otros), Rayo de Gratitud (agradecer), Voz de Honestidad (decir la verdad).
+                    - Toma de Decisiones: Brújula de Decisiones (pensar antes de actuar), Balanza de Consecuencias (evaluar opciones), Faro de Metas (objetivos), Semilla Creativa (nuevas ideas), Mente Curiosa (investigar).
+                `;
+                return `${base}\n${missionContext}\nACCIÓN REQUERIDA: El docente activó "Sugerir Misión". Basado en el clima emocional, elige el poder MÁS APROPIADO. Luego, diseña una micro-actividad (misión) de 2-3 minutos inspirada en ese poder para que el docente la aplique INMEDIATAMENTE. Formato: Título con el nombre del poder en negrita, seguido de la descripción clara y concisa de la misión.`;
+            },
+
+            createLogPrompt() {
+                const base = this.createBasePrompt();
+                return `${base}\nACCIÓN REQUERIDA: El docente activó "Generar Bitácora". Tu rol es ayudar a documentar para el Proceso de Mejora Continua (PMC). Genera una entrada de bitácora con el siguiente formato estricto:
+                **Observación del Clima Emocional:** (Describe en una frase el ambiente basado en los datos).
+                **Posible Interpretación Pedagógica:** (Ofrece una hipótesis breve de por qué el clima es así).
+                **Preguntas para la Reflexión Docente:** (Genera 2 preguntas que guíen al docente a profundizar sobre su práctica y el bienestar del grupo).`;
+            },
+
+            createSuggestionPrompt() {
+                const base = this.createBasePrompt();
+                return `${base}\nACCIÓN REQUERIDA: El docente activó "Ancla de Calma". Proporciona UNA única micro-intervención de bienestar (ej. "Respiración de Caja", "Anclaje Sensorial") ejecutable en menos de 3 minutos. El formato debe ser: Título en negrita, nombre de la técnica, instrucción simple y un mensaje de cierre alentador.`;
+            },
+
+            createActivityPrompt() {
+                const base = this.createBasePrompt();
+                return `${base}\nACCIÓN REQUERIDA: El docente activó "Recrea el Momento". Proporciona UNA única estrategia pedagógica "express" para transformar la energía (ej. "Safari de Conceptos", "Termómetro de Opiniones"). La instrucción debe ser clara y directa. El formato debe ser: Título en negrita, nombre de la actividad, instrucción y un comentario del impacto esperado.`;
+            },
+            
+            createCommunicationPrompt() {
+                const base = this.createBasePrompt();
+                return `${base}\nACCIÓN REQUERIDA: El docente activó "Eco de Apoyo". Facilita la conexión con su comunidad de aprendizaje. Responde con un Título en negrita, una pregunta de confirmación (ej. "¿Quieres enviar un 'Café Virtual' a un colega?") y un mensaje de cierre positivo.`;
+            },
+
+            formatResponse(text) {
+                // Formato simple para Markdown básico (negritas y viñetas)
+                return text
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // Negritas
+                    .replace(/^\* (.*$)/gm, '<ul class="list-disc list-inside"><li>$1</li></ul>') // Viñetas
+                    .replace(/<\/ul>\n?<ul>/g, '') // Limpiar múltiples listas
+                    .replace(/\n/g, '<br>'); // Reemplazar saltos de línea
+            }
+        };
+
+        // --- INICIALIZACIÓN DE LA APLICACIÓN ---
+        window.addEventListener('DOMContentLoaded', async () => {
+            ui.initialize();
+            await faceApi.loadModels();
+            if (state.modelsLoaded) {
+                dom.loadingMessage.textContent = 'Iniciando cámara...';
+                await faceApi.startVideo();
+                dom.video.addEventListener('play', () => {
+                    ui.showDashboard();
+                    faceApi.startDetection();
+                });
+            }
+        });
+    </script>
+</body>
+</html>
